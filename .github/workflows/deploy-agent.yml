@@ -1,0 +1,35 @@
+name: Deploy Data Quality Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "agent/agent_config.yaml"
+      - "agent/instructions.md"
+      - "agent/deploy_agent.py"
+  workflow_dispatch:        # permite lanzarlo manualmente desde GitHub UI
+
+jobs:
+  deploy:
+    name: Deploy to Azure AI Foundry
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install azure-ai-agents azure-identity python-dotenv pyyaml
+
+      - name: Deploy agent
+        env:
+          AZURE_AI_FOUNDRY_PROJECT_ENDPOINT: ${{ secrets.AZURE_AI_FOUNDRY_PROJECT_ENDPOINT }}
+          AZURE_CLIENT_ID:                   ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET:               ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID:                   ${{ secrets.AZURE_TENANT_ID }}
+        run: python agent/deploy_agent.py
