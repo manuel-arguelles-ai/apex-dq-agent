@@ -1,0 +1,178 @@
+order_id,cliente_id,cliente_nombre,producto,categoria,cantidad,precio_unitario,monto_total,fecha_venta,region,vendedor_id,canal
+1001,CLI041,Ica Supply Co,Headset Jabra,Periféricos,16,1448.94,23183.04,2024-03-10,Oriente,VEN01,Presencial
+1002,CLI008,Lima Trading SA,Headset Jabra,Accesorios,9,393.67,3543.03,2024-01-05,Centro,VEN07,Presencial
+1004,CLI048,Arequipa Distribuidores,Laptop Dell,Periféricos,43,188.85,8120.55,2024-01-09,Centro,VEN08,Teléfono
+1005,CLI018,Puno Retail,Headset Jabra,Periféricos,8,116.71,933.68,2024-01-31,Sur,VEN02,Presencial
+1007,CLI015,Lima Trading SA,Headset Jabra,Periféricos,14,873.99,12235.86,2024-03-28,Oriente,VEN10,Online
+1009,CLI048,Arequipa Distribuidores,Mouse Logitech,Accesorios,45,244.56,11005.2,2024-01-30,Centro,VEN10,Online
+1010,CLI007,Cusco Corp,Teclado HP,Accesorios,17,1220.49,20748.33,2024-01-12,Norte,VEN07,Presencial
+1012,CLI048,Cusco Corp,Mouse Logitech,Periféricos,24,146.07,3505.68,2024-01-13,Centro,VEN05,Teléfono
+1013,CLI035,Ica Supply Co,Teclado HP,Hardwre,11,387.32,4260.5199999999995,2024-03-22,Norte,VEN02,Presencial
+1014,CLI006,Lima Trading SA,Teclado HP,Periféricos,39,845.95,32992.05,2024-03-31,Oriente,VEN07,Presencial
+1015,CLI038,Lima Trading SA,Mouse Logitech,Accesorios,39,635.94,24801.660000000003,2024-01-13,Centro,VEN01,Teléfono
+1017,CLI003,Puno Retail,Headset Jabra,Accesorios,46,935.26,43021.96,2024-01-22,Norte,VEN03,Teléfono
+1018,CLI002,Lima Trading SA,Webcam Logitech,Periféricos,8,1168.03,9344.24,2024-03-29,Oriente,VEN10,Teléfono
+1019,CLI006,Ica Supply Co,Teclado HP,Accesorios,50,582.96,29148.0,2024-02-08,Norte,VEN08,Online
+1020,CLI014,Cusco Corp,Headset Jabra,Hardware,11,1364.59,15010.49,2024-01-04,Sur,VEN06,Presencial
+1021,CLI015,Cusco Corp,Webcam Logitech,Accesorios,20,460.08,9201.6,2024-01-06,Norte,VEN02,Online
+1022,CLI033,Trujillo Mayorista,Headset Jabra,Hardware,7,891.02,6237.139999999999,2024-02-11,Norte,VEN07,Online
+1023,CLI039,Puno Retail,Laptop Dell,Periféricos,38,654.67,24877.46,2024-01-08,Centro,VEN02,Presencial
+1024,CLI002,Ica Supply Co,Webcam Logitech,Accesorios,2,861.57,1723.14,2024-02-07,Sur,VEN04,Presencial
+1025,CLI036,Cusco Corp,Headset Jabra,Accesorios,20,109.14,2182.8,2024-02-15,Sur,VEN07,Teléfono
+1027,CLI046,Ica Supply Co,Webcam Logitech,Accesorios,44,166.87,7342.280000000001,2024-02-25,Norte,VEN07,Presencial
+1028,CLI042,Ica Supply Co,Laptop Dell,Periféricos,25,1148.85,28721.249999999996,2024-01-19,Sur,VEN09,Online
+1029,CLI045,Puno Retail,Mouse Logitech,Hardware,26,945.76,24589.76,2024-02-01,Sur,VEN02,Online
+1030,CLI035,Cusco Corp,Teclado HP,Hardware,46,411.68,18937.28,2024-03-08,Sur,VEN07,Presencial
+1032,CLI015,Trujillo Mayorista,Laptop Dell,Periféricos,5,375.0,1875.0,2024-03-13,Sur,VEN06,Online
+1033,CLI029,Trujillo Mayorista,Webcam Logitech,Hardware,38,836.95,31804.1,2024-03-28,Norte,VEN04,Presencial
+1035,CLI018,Trujillo Mayorista,Mouse Logitech,Hardware,41,624.61,25609.01,2024-01-22,Sur,VEN03,Presencial
+1036,CLI001,Arequipa Distribuidores,Teclado HP,Hardware,16,1040.27,16644.32,2024-01-23,Sur,VEN02,Teléfono
+1037,CLI049,Puno Retail,Teclado HP,Hardware,7,715.47,5008.29,2024-01-11,Centro,VEN09,Presencial
+1038,CLI011,Trujillo Mayorista,Headset Jabra,Hardware,45,68.31,3073.9500000000003,2024-03-19,Sur,VEN02,Online
+1039,CLI045,Trujillo Mayorista,Mouse Logitech,Periféricos,50,446.4,22320.0,2024-02-18,Norte,VEN09,Presencial
+1040,CLI028,Arequipa Distribuidores,Webcam Logitech,Accesorios,20,438.42,8768.4,2024-03-20,Norte,VEN09,Online
+1042,CLI018,Ica Supply Co,Mouse Logitech,Periféricos,39,125.35,4888.65,2024-01-31,Norte,VEN06,Online
+1043,CLI010,Puno Retail,Webcam Logitech,Periféricos,8,365.47,2923.76,2024-03-04,Centro,VEN00,Online
+1044,CLI014,Lima Trading SA,Webcam Logitech,Accesorios,37,411.54,15226.98,2024-03-15,Sur,VEN03,Presencial
+1045,CLI049,Cusco Corp,Teclado HP,Accesorios,3,1191.05,3573.1499999999996,2024-01-19,Centro,VEN04,Online
+1046,CLI022,Cusco Corp,Headset Jabra,Perifericos,23,892.89,20536.47,2024-01-30,Norte,VEN02,Teléfono
+1047,CLI007,Lima Trading SA,Monitor LG,Accesorios,35,1209.78,42342.3,2024-02-29,Sur,VEN03,Teléfono
+1048,CLI006,Arequipa Distribuidores,Teclado HP,Accesorios,28,312.77,8757.56,2024-03-22,Centro,VEN05,Presencial
+1049,CLI025,Lima Trading SA,Laptop Dell,Periféricos,43,189.87,8164.41,2024-02-02,Norte,VEN04,Online
+1050,CLI007,Ica Supply Co,Laptop Dell,Periféricos,24,352.72,8465.28,2024-02-28,Sur,VEN03,Online
+1051,CLI023,Ica Supply Co,Webcam Logitech,Periféricos,5,240.5,1202.5,2024-02-02,Oriente,VEN10,Online
+1052,CLI023,Cusco Corp,Monitor LG,Hardware,33,413.14,13633.62,2024-03-26,Norte,VEN03,Presencial
+1053,CLI039,Ica Supply Co,Teclado HP,Hardware,42,230.51,9681.42,2024-01-02,Norte,VEN02,Presencial
+1054,CLI017,Cusco Corp,Laptop Dell,Accesorios,22,108.26,2381.7200000000003,2024-02-29,Oriente,VEN03,Teléfono
+1055,CLI003,Lima Trading SA,Laptop Dell,Accesorios,1,1193.09,1193.09,2024-02-06,Oriente,VEN08,Online
+1056,CLI047,Lima Trading SA,Teclado HP,Hardware,27,900.67,24318.09,2024-03-27,Centro,VEN08,Teléfono
+1057,CLI030,Trujillo Mayorista,Mouse Logitech,Hardware,32,1239.88,39676.16,2024-03-10,Norte,VEN10,Presencial
+1058,CLI035,Trujillo Mayorista,Webcam Logitech,Periféricos,7,1383.36,9683.52,2024-01-21,Oriente,VEN10,Presencial
+1059,CLI008,Lima Trading SA,Teclado HP,Hardware,28,669.95,18758.6,2024-01-10,Sur,VEN08,Teléfono
+1060,CLI025,Cusco Corp,Mouse Logitech,Hardware,24,713.67,17128.079999999998,2024-02-26,Norte,VEN10,Online
+1061,CLI006,Lima Trading SA,Webcam Logitech,Accesorios,41,470.05,19272.05,2024-02-14,Centro,VEN10,Online
+1062,CLI036,Lima Trading SA,Monitor LG,Accesorios,30,615.71,18471.300000000003,2024-03-16,Oriente,VEN06,Online
+1063,CLI019,Arequipa Distribuidores,Headset Jabra,Periféricos,46,422.92,19454.32,2024-02-08,Norte,VEN06,Presencial
+1064,CLI041,Lima Trading SA,Webcam Logitech,Hardware,10,819.17,8191.7,2024-03-22,Norte,VEN03,Online
+1065,CLI040,Ica Supply Co,Monitor LG,Accesorios,28,667.88,18700.64,2024-02-24,Oriente,VEN08,Online
+1066,CLI024,Cusco Corp,Headset Jabra,Hardware,12,905.09,10861.08,2024-03-29,Oriente,VEN02,Teléfono
+1068,CLI013,Trujillo Mayorista,Laptop Dell,HARDWARE,34,1107.11,37641.74,2024-02-28,Norte,VEN08,Teléfono
+1069,CLI046,Puno Retail,Laptop Dell,Hardware,42,913.5,38367.0,2024-02-08,Oriente,VEN05,Teléfono
+1070,CLI005,Cusco Corp,Webcam Logitech,Periféricos,18,58.28,1049.04,2024-01-26,Oriente,VEN05,Presencial
+1071,CLI003,Ica Supply Co,Mouse Logitech,Accesorios,40,358.81,14352.4,2024-02-19,Norte,VEN10,Online
+1072,CLI043,Cusco Corp,Headset Jabra,Accesorios,35,1017.96,35628.6,2024-03-02,Norte,VEN01,Presencial
+1074,CLI050,Ica Supply Co,Teclado HP,Accesorios,31,888.94,27557.140000000003,2024-01-31,Sur,VEN09,Presencial
+1075,CLI019,Ica Supply Co,Headset Jabra,Periféricos,30,50.7,1521.0,2024-02-18,Norte,VEN02,Online
+1076,CLI006,DESCONOCIDO,Headset Jabra,Periféricos,28,1151.85,32251.799999999996,2024-03-14,Sur,VEN05,Online
+1078,CLI007,Puno Retail,Monitor LG,Accesorios,38,872.85,33168.3,2024-03-14,Centro,VEN08,Presencial
+1079,CLI025,DESCONOCIDO,Mouse Logitech,Accesorios,18,1149.4,20689.2,2024-02-07,Oriente,VEN01,Teléfono
+1080,CLI018,Cusco Corp,Laptop Dell,Periféricos,21,279.28,5864.879999999999,2024-03-30,Centro,VEN01,Teléfono
+1081,CLI030,Lima Trading SA,Teclado HP,Accesorios,16,788.07,12609.12,2024-02-07,Oriente,VEN06,Presencial
+1082,CLI041,Lima Trading SA,Teclado HP,Periféricos,6,674.5,4047.0,2024-01-03,Oriente,VEN05,Online
+1083,CLI024,Trujillo Mayorista,Laptop Dell,Hardware,18,431.67,7770.06,2024-03-25,Norte,VEN02,Online
+1084,CLI011,DESCONOCIDO,Teclado HP,Accesorios,29,1495.48,43368.92,2024-02-20,Norte,VEN02,Presencial
+1085,CLI024,Arequipa Distribuidores,Mouse Logitech,Periféricos,16,665.11,10641.76,2024-02-05,Sur,VEN10,Teléfono
+1087,CLI014,Puno Retail,Mouse Logitech,Periféricos,30,1454.2,43626.0,2024-03-13,Oriente,VEN09,Online
+1088,CLI043,Puno Retail,Webcam Logitech,Hardware,37,715.62,26477.94,2024-03-28,Sur,VEN07,Teléfono
+1090,CLI045,Lima Trading SA,Teclado HP,Periféricos,43,495.17,21292.31,2024-03-18,Centro,VEN10,Teléfono
+1091,CLI044,Trujillo Mayorista,Headset Jabra,Accesorios,25,174.81,4370.25,2024-03-04,Oriente,VEN09,Online
+1092,CLI042,Trujillo Mayorista,Monitor LG,Periféricos,22,258.02,5676.44,2024-02-06,Oriente,VEN01,Teléfono
+1093,CLI005,Trujillo Mayorista,Headset Jabra,Accesorios,2,629.23,1258.46,2024-01-30,Oriente,VEN08,Online
+1094,CLI039,Lima Trading SA,Webcam Logitech,Hardware,32,753.29,24105.28,2024-03-18,Norte,VEN10,Presencial
+1095,CLI041,Lima Trading SA,Mouse Logitech,Periféricos,21,1000.62,21013.02,2024-02-15,Centro,VEN04,Presencial
+1096,CLI011,Puno Retail,Mouse Logitech,Periféricos,12,612.67,7352.039999999999,2024-01-29,Oriente,VEN06,Online
+1097,CLI035,Trujillo Mayorista,Mouse Logitech,Hardware,32,1145.54,36657.28,2024-03-22,Centro,VEN10,Teléfono
+1098,CLI047,Arequipa Distribuidores,Mouse Logitech,Accesorios,14,74.31,1040.34,2024-01-25,Centro,VEN08,Presencial
+1099,CLI016,Lima Trading SA,Monitor LG,Periféricos,23,150.33,3457.59,2024-03-20,Centro,VEN09,Online
+1100,CLI011,Cusco Corp,Laptop Dell,Hardware,17,393.55,6690.35,2024-02-02,Sur,VEN03,Teléfono
+1101,CLI030,Cusco Corp,Mouse Logitech,Periféricos,22,191.56,4214.32,2024-03-27,Oriente,VEN01,Presencial
+1102,CLI025,Cusco Corp,Webcam Logitech,Periféricos,18,1163.37,20940.659999999996,2024-03-25,Norte,VEN08,Online
+1105,CLI045,Cusco Corp,Webcam Logitech,Hardware,18,21.7,390.6,2024-03-21,Norte,VEN02,Online
+1106,CLI036,Puno Retail,Webcam Logitech,Hardware,36,1306.66,47039.76,2024-01-13,Oriente,VEN09,Teléfono
+1107,CLI015,Cusco Corp,Mouse Logitech,Hardware,1,703.72,703.72,2024-03-21,Norte,VEN03,Presencial
+1108,CLI044,Arequipa Distribuidores,Teclado HP,Hardware,34,100.22,3407.48,2024-03-23,Centro,VEN01,Online
+1109,CLI021,Puno Retail,Mouse Logitech,Periféricos,13,787.29,10234.77,2024-01-06,Sur,VEN04,Teléfono
+1110,CLI050,Cusco Corp,Webcam Logitech,Accesorios,6,941.5,5649.0,2024-02-09,Norte,VEN00,Teléfono
+1111,CLI050,Lima Trading SA,Laptop Dell,Hardware,16,757.77,12124.32,2024-02-26,Centro,VEN08,Teléfono
+1112,CLI004,Puno Retail,Monitor LG,Accesorios,47,674.22,31688.34,2024-01-05,Norte,VEN09,Teléfono
+1113,CLI015,Ica Supply Co,Laptop Dell,Hardware,27,96.39,2602.53,2024-03-15,Oriente,VEN09,Teléfono
+1114,CLI003,Lima Trading SA,Monitor LG,Hardware,32,415.24,13287.68,2024-02-16,Centro,VEN10,Online
+1115,CLI021,DESCONOCIDO,Mouse Logitech,Periféricos,36,213.9,7700.400000000001,2024-01-17,Oriente,VEN03,Presencial
+1116,CLI026,Trujillo Mayorista,Mouse Logitech,Periféricos,49,446.28,21867.72,2024-01-12,Norte,VEN06,Presencial
+1117,CLI018,Ica Supply Co,Monitor LG,Periféricos,16,1323.65,21178.4,2024-02-07,Centro,VEN06,Online
+1118,CLI005,Lima Trading SA,Teclado HP,Accesorios,45,737.37,33181.65,2024-02-11,Centro,VEN05,Teléfono
+1119,CLI014,Lima Trading SA,Teclado HP,Periféricos,31,62.73,1944.63,2024-02-23,Centro,VEN07,Presencial
+1120,CLI037,Cusco Corp,Mouse Logitech,Periféricos,42,952.43,40002.06,2024-01-23,Norte,VEN07,Presencial
+1122,CLI021,Puno Retail,Laptop Dell,Hardware,32,1070.48,34255.36,2024-01-17,Sur,VEN10,Teléfono
+1123,CLI014,Puno Retail,Webcam Logitech,Periféricos,29,479.91,13917.39,2024-03-10,Oriente,VEN01,Online
+1124,CLI042,Puno Retail,Mouse Logitech,Periféricos,2,40.24,80.48,2024-02-16,Sur,VEN06,Presencial
+1125,CLI032,Cusco Corp,Monitor LG,Accesorios,6,623.83,3742.980000000001,2024-03-08,Norte,VEN02,Online
+1126,CLI026,Puno Retail,Teclado HP,Accesorios,19,352.56,6698.64,2024-03-05,Centro,VEN06,Presencial
+1127,CLI042,Lima Trading SA,Teclado HP,Hardware,15,1265.28,18979.2,2024-02-04,Centro,VEN02,Online
+1128,CLI030,Cusco Corp,Laptop Dell,Accesorios,26,187.92,4885.92,2024-01-22,Norte,VEN09,Teléfono
+1130,CLI017,Lima Trading SA,Teclado HP,Periféricos,16,978.61,15657.76,2024-03-02,Sur,VEN05,Teléfono
+1131,CLI009,Puno Retail,Webcam Logitech,Hardware,20,247.88,4957.6,2024-02-07,Oriente,VEN05,Online
+1133,CLI048,Puno Retail,Monitor LG,Periféricos,38,451.96,17174.48,2024-01-15,Centro,VEN03,Teléfono
+1134,CLI036,Arequipa Distribuidores,Webcam Logitech,Periféricos,24,1064.01,25536.24,2024-02-29,Norte,VEN06,Presencial
+1135,CLI035,Puno Retail,Headset Jabra,Periféricos,31,634.93,19682.83,2024-01-10,Sur,VEN02,Online
+1136,CLI017,Trujillo Mayorista,Teclado HP,Accesorios,36,734.1,26427.6,2024-01-19,Centro,VEN10,Online
+1137,CLI048,Trujillo Mayorista,Laptop Dell,Accesorios,34,718.89,24442.26,2024-01-29,Centro,VEN03,Presencial
+1138,CLI038,Ica Supply Co,Laptop Dell,Accesorios,23,696.04,16008.919999999998,2024-03-27,Centro,VEN06,Teléfono
+1139,CLI028,Trujillo Mayorista,Teclado HP,Accesorios,28,234.07,6553.96,2024-03-27,Centro,VEN05,Presencial
+1140,CLI038,Trujillo Mayorista,Mouse Logitech,Accesorios,48,302.1,14500.8,2024-02-20,Norte,VEN07,Teléfono
+1141,CLI026,Puno Retail,Headset Jabra,Hardware,36,907.08,32654.88,2024-03-12,Sur,VEN03,Online
+1142,CLI024,Cusco Corp,Teclado HP,Periféricos,22,1124.51,24739.22,2024-02-16,Sur,VEN10,Teléfono
+1143,CLI015,Cusco Corp,Laptop Dell,Hardware,23,222.03,5106.69,2024-01-12,Oriente,VEN02,Presencial
+1144,CLI009,Arequipa Distribuidores,Laptop Dell,Periféricos,45,123.32,5549.4,2024-02-20,Norte,VEN05,Teléfono
+1145,CLI033,Cusco Corp,Headset Jabra,Periféricos,30,1163.56,34906.799999999996,2024-01-02,Sur,VEN09,Presencial
+1146,CLI032,Lima Trading SA,Monitor LG,Periféricos,18,1284.53,23121.54,2024-02-03,Norte,VEN07,Teléfono
+1147,CLI006,Ica Supply Co,Teclado HP,Hardware,20,523.02,10460.4,2024-03-09,Norte,VEN06,Online
+1148,CLI049,Trujillo Mayorista,Webcam Logitech,Periféricos,17,1185.82,20158.94,2024-01-16,Sur,VEN03,Online
+1149,CLI004,Ica Supply Co,Teclado HP,Periféricos,15,415.42,6231.3,2024-02-28,Oriente,VEN09,Online
+1150,CLI008,Lima Trading SA,Monitor LG,Accesorios,8,23.8,190.4,2024-02-17,Oriente,VEN02,Teléfono
+1152,CLI041,Arequipa Distribuidores,Headset Jabra,Periféricos,13,1259.46,16372.98,2024-03-27,Centro,VEN09,Online
+1153,CLI011,Lima Trading SA,Laptop Dell,Accesorios,21,878.29,18444.09,2024-02-03,Sur,VEN06,Presencial
+1154,CLI044,Lima Trading SA,Monitor LG,Hardware,8,996.71,7973.68,2024-03-15,Centro,VEN01,Online
+1156,CLI039,Puno Retail,Mouse Logitech,Hardware,35,680.89,23831.15,2024-03-22,Centro,VEN05,Online
+1157,CLI005,Ica Supply Co,Teclado HP,Accesorios,49,736.83,36104.670000000006,2024-02-17,Norte,VEN03,Online
+1158,CLI025,Ica Supply Co,Laptop Dell,Accesorios,45,512.01,23040.45,2024-01-14,Norte,VEN04,Presencial
+1159,CLI025,Cusco Corp,Webcam Logitech,Hardware,12,1149.05,13788.6,2024-03-27,Sur,VEN06,Presencial
+1160,CLI039,Lima Trading SA,Monitor LG,Periféricos,13,578.27,7517.51,2024-01-30,Sur,VEN08,Teléfono
+1161,CLI030,Ica Supply Co,Laptop Dell,Accesorios,14,1400.62,19608.68,2024-03-01,Norte,VEN04,Presencial
+1163,CLI017,Cusco Corp,Headset Jabra,Accesorios,31,1471.55,45618.05,2024-03-20,Centro,VEN03,Presencial
+1164,CLI036,Lima Trading SA,Webcam Logitech,Hardware,18,373.43,6721.74,2024-03-12,Oriente,VEN03,Presencial
+1165,CLI001,Ica Supply Co,Webcam Logitech,Hardware,47,586.8,27579.6,2024-02-11,Oriente,VEN02,Online
+1166,CLI044,Lima Trading SA,Webcam Logitech,Accesorios,38,1286.9,48902.2,2024-03-19,Oriente,VEN05,Teléfono
+1167,CLI047,Trujillo Mayorista,Webcam Logitech,Periféricos,49,627.95,30769.550000000003,2024-01-29,Oriente,VEN02,Online
+1168,CLI008,Cusco Corp,Webcam Logitech,Hardware,34,490.9,16690.6,2024-03-23,Oriente,VEN09,Presencial
+1169,CLI044,Puno Retail,Mouse Logitech,Periféricos,39,720.0,28080.0,2024-01-09,Centro,VEN09,Presencial
+1170,CLI035,DESCONOCIDO,Teclado HP,Hardware,19,1371.88,26065.72,2024-03-22,Sur,VEN09,Online
+1171,CLI049,Ica Supply Co,Monitor LG,Hardware,7,584.22,4089.54,2024-02-29,Norte,VEN01,Teléfono
+1172,CLI018,Cusco Corp,Laptop Dell,Periféricos,13,1482.85,19277.05,2024-03-30,Centro,VEN06,Presencial
+1173,CLI050,Ica Supply Co,Webcam Logitech,Periféricos,19,1192.74,22662.06,2024-02-08,Oriente,VEN10,Presencial
+1174,CLI042,Ica Supply Co,Teclado HP,Periféricos,15,984.99,14774.85,2024-03-24,Norte,VEN03,Online
+1175,CLI022,Lima Trading SA,Headset Jabra,Hardware,24,245.12,5882.88,2024-02-22,Centro,VEN10,Presencial
+1176,CLI008,Ica Supply Co,Teclado HP,Periféricos,12,1447.94,17375.28,2024-01-15,Oriente,VEN07,Presencial
+1177,CLI019,Lima Trading SA,Webcam Logitech,Periféricos,20,206.84,4136.8,2024-01-18,Centro,VEN00,Presencial
+1178,CLI028,Puno Retail,Laptop Dell,Periféricos,1,1448.72,1448.72,2024-01-06,Norte,VEN03,Teléfono
+1179,CLI011,Trujillo Mayorista,Webcam Logitech,Periféricos,46,511.35,23522.1,2024-01-05,Sur,VEN03,Presencial
+1180,CLI030,Ica Supply Co,Teclado HP,Periféricos,35,168.54,5898.9,2024-02-08,Oriente,VEN10,Presencial
+1181,CLI001,Ica Supply Co,Headset Jabra,Periféricos,9,1270.66,11435.94,2024-03-04,Norte,VEN03,Presencial
+1182,CLI047,Ica Supply Co,Teclado HP,Periféricos,18,167.57,3016.26,2024-01-15,Norte,VEN08,Online
+1183,CLI047,Arequipa Distribuidores,Webcam Logitech,Hardware,3,1367.45,4102.35,2024-01-13,Sur,VEN01,Presencial
+1184,CLI017,Arequipa Distribuidores,Monitor LG,Periféricos,4,42.71,170.84,2024-01-31,Centro,VEN00,Teléfono
+1185,CLI033,Cusco Corp,Teclado HP,Hardware,36,233.35,8400.6,2024-03-09,Sur,VEN06,Presencial
+1186,CLI049,Trujillo Mayorista,Monitor LG,Accesorios,19,1308.98,24870.62,2024-01-18,Sur,VEN04,Presencial
+1188,CLI033,Arequipa Distribuidores,Teclado HP,Hardware,9,130.75,1176.75,2024-02-28,Centro,VEN10,Presencial
+1189,CLI007,Cusco Corp,Headset Jabra,Periféricos,41,1176.66,48243.060000000005,2024-02-17,Centro,VEN05,Online
+1190,CLI041,Arequipa Distribuidores,Mouse Logitech,Hardware,49,412.23,20199.27,2024-03-26,Norte,VEN08,Teléfono
+1191,CLI020,Puno Retail,Mouse Logitech,Accesorios,32,942.42,30157.44,2024-03-30,Norte,VEN04,Presencial
+1192,CLI041,Cusco Corp,Monitor LG,Hardware,7,608.28,4257.96,2024-03-10,Oriente,VEN09,Online
+1193,CLI033,Trujillo Mayorista,Webcam Logitech,Accesorios,1,138.87,138.87,2024-02-23,Oriente,VEN04,Presencial
+1194,CLI039,Trujillo Mayorista,Monitor LG,Hardware,37,506.28,18732.36,2024-03-16,Sur,VEN05,Teléfono
+1195,CLI013,Arequipa Distribuidores,Webcam Logitech,Hardware,19,1018.05,19342.95,2024-01-20,Sur,VEN08,Online
+1196,CLI010,Puno Retail,Webcam Logitech,Hardware,31,809.76,25102.56,2024-02-23,Oriente,VEN04,Teléfono
+1197,CLI024,Arequipa Distribuidores,Mouse Logitech,Hardware,31,1432.13,44396.030000000006,2024-03-24,Sur,VEN06,Presencial
+1198,CLI049,Lima Trading SA,Headset Jabra,Hardware,29,947.66,27482.14,2024-01-13,Centro,VEN10,Presencial
+1199,CLI011,Lima Trading SA,Headset Jabra,Accesorios,22,1333.41,29335.02,2024-03-03,Norte,VEN08,Online
+1200,CLI035,Puno Retail,Teclado HP,Hardware,12,742.16,8905.92,2024-03-19,Oriente,VEN08,Online
