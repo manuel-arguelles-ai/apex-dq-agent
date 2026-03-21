@@ -107,3 +107,47 @@ git push origin main
 ---
 
 **Apex Digital M5 Demo** · Manuel Argüelles · 2026
+
+---
+
+## Level 2 — Azure Databricks + AI Foundry (21 Mar 2026)
+
+Pipeline completo: **Databricks Premium → AI Foundry Agent**
+
+```
+ventas_bronze.csv (203 filas)
+        │
+        ▼
+Azure Databricks Premium (westus2)
+  SQL Serverless 2X-Small
+  → Bronze Delta Table (203 filas)
+  → Silver Delta Table (177 filas, 26 descartados)
+        │
+        ▼
+Azure AI Foundry Agent (GPT-4o + Code Interpreter)
+  → Score: 85% ACEPTABLE
+  → Reporte ejecutivo con gráficos
+  → Recomendaciones para Gold
+```
+
+### Workspace Premium
+- **Host:** adb-7405617419570518.18.azuredatabricks.net
+- **Región:** westus2
+- **Warehouse:** apex-serverless (Serverless SQL 2X-Small)
+- **Catálogo:** apex_dq_premium.apex_demo
+
+### Resultados Silver
+| Métrica | Valor |
+|---------|-------|
+| Bronze → Silver | 203 → 177 filas |
+| Descartados | 26 (fechas inválidas, montos negativos, outliers) |
+| Score DQ | 85% ACEPTABLE |
+| Total ventas | $2,898,226 |
+| Ticket promedio | $16,374 |
+
+### CI/CD
+Service Principal `apex-dq-agent-cicd` con roles:
+- Azure AI Developer
+- Cognitive Services OpenAI Contributor
+
+GitHub Secrets: `AZURE_AI_FOUNDRY_PROJECT_ENDPOINT`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`

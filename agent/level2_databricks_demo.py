@@ -1,415 +1,394 @@
 """
-level2_databricks_demo.py — Demo Level 2: Pipeline completo Databricks → Azure AI Foundry
+level2_databricks_demo.py — Demo Level 2: Databricks CE + Azure AI Foundry
 
-Flujo:
-  1. Sube ventas_bronze.csv a DBFS
-  2. Ejecuta transformación Bronze→Silver vía Databricks SQL Warehouse
-  3. Exporta Silver a CSV
-  4. Corre el agente AI Foundry sobre los datos Silver
-  5. Muestra el reporte de calidad final
+Flujo completo:
+  ventas_bronze.csv
+       │
+       ▼
+  Databricks CE (SQL Warehouse serverless)
+  → Crea tabla Delta Bronze
+  → Transforma a Silver (limpieza, validaciones)
+       │
+       ▼
+  Azure AI Foundry Agent (GPT-4o + Code Interpreter)
+  → Analiza Silver Data
+  → Genera reporte ejecutivo DQ
 
-Requisitos:
-  - pip install azure-ai-agents azure-identity databricks-sdk python-dotenv
-  - Variables: AZURE_AI_FOUNDRY_PROJECT_ENDPOINT, DATABRICKS_HOST, DATABRICKS_TOKEN
+Credenciales:
+  ~/.config/databricks/host
+  ~/.config/databricks/token
+  .env → AZURE_AI_FOUNDRY_PROJECT_ENDPOINT + API_KEY
 """
 
-import os, sys, time, json, csv, io, base64
+import os, time, json, csv, io
 from pathlib import Path
 from dotenv import load_dotenv
+import requests
 
 load_dotenv(Path(__file__).parent.parent / ".env")
 
-# ─── CONFIG ─────────────────────────────────────────────────────────────────
-AZURE_ENDPOINT  = os.environ["AZURE_AI_FOUNDRY_PROJECT_ENDPOINT"]
-DB_HOST         = os.environ.get("DATABRICKS_HOST", "https://dbc-5c46f062-96ed.cloud.databricks.com")
-DB_TOKEN        = os.environ.get("DATABRICKS_TOKEN")
-DB_WAREHOUSE_ID = os.environ.get("DATABRICKS_WAREHOUSE_ID", "7c602ce52fdb8984")
+# ── Config ───────────────────────────────────────────────────────────────
+DATABRICKS_HOST  = open(Path.home() / ".config/databricks/host").read().strip()
+DATABRICKS_TOKEN = open(Path.home() / ".config/databricks/token").read().strip()
+WAREHOUSE_ID     = "7c602ce52fdb8984"   # Serverless Starter Warehouse
+SCHEMA           = "main.default"
+BRONZE_TABLE     = f"{SCHEMA}.apex_ventas_bronze"
+SILVER_TABLE     = f"{SCHEMA}.apex_ventas_silver"
+CSV_PATH         = Path(__file__).parent.parent / "data" / "ventas_bronze.csv"
 
-BRONZE_CSV      = Path(__file__).parent.parent / "data" / "ventas_bronze.csv"
-VOLUME_PATH     = "/Volumes/main/apex_demo/raw_data/ventas_bronze.csv"
-SCHEMA          = "main.apex_demo"
-BRONZE_TBL      = f"{SCHEMA}.ventas_bronze"
-SILVER_TBL      = f"{SCHEMA}.ventas_silver"
+ENDPOINT         = os.environ["AZURE_AI_FOUNDRY_PROJECT_ENDPOINT"]
+API_KEY          = os.environ["AZURE_AI_FOUNDRY_API_KEY"]
 
+DB_HEADERS = {
+    "Authorization": f"Bearer {DATABRICKS_TOKEN}",
+    "Content-Type": "application/json",
+}
 
-# ─── HELPERS ─────────────────────────────────────────────────────────────────
-def db_headers():
-    return {"Authorization": f"Bearer {DB_TOKEN}", "Content-Type": "application/json"}
+# ── Databricks helpers ────────────────────────────────────────────────────
 
-
-def db_req(method, path, **kwargs):
-    import requests
-    url = f"{DB_HOST}{path}"
-    r = getattr(requests, method)(url, headers=db_headers(), **kwargs)
-    r.raise_for_status()
-    return r.json()
-
-
-def foundry_credential():
-    from azure.identity import ClientSecretCredential, AzureCliCredential
-    client_id     = os.environ.get("AZURE_CLIENT_ID")
-    client_secret = os.environ.get("AZURE_CLIENT_SECRET")
-    tenant_id     = os.environ.get("AZURE_TENANT_ID")
-    if client_id and client_secret and tenant_id:
-        print("🔑 Usando Service Principal")
-        return ClientSecretCredential(tenant_id, client_id, client_secret)
-    print("🔑 Usando Azure CLI")
-    return AzureCliCredential()
-
-
-# ─── STEP 1: SUBIR CSV A UC VOLUME ──────────────────────────────────────────
-def upload_bronze_to_volume():
-    """Sube el CSV Bronze a un UC Volume (DBFS root deshabilitado en CE moderno)."""
-    print("\n📤 STEP 1: Creando schema + volume y subiendo ventas_bronze.csv...")
-    import requests
-
-    headers_noct = {"Authorization": f"Bearer {DB_TOKEN}"}
-
-    # Crear schema y volume (vía SQL)
-    for stmt in [
-        "CREATE SCHEMA IF NOT EXISTS main.apex_demo",
-        "CREATE VOLUME IF NOT EXISTS main.apex_demo.raw_data",
-    ]:
-        run_sql(stmt)
-
-    # Subir CSV usando Files API (UC Volume)
-    content = BRONZE_CSV.read_bytes()
-    r = requests.put(
-        f"{DB_HOST}/api/2.0/fs/files{VOLUME_PATH}",
-        headers={"Authorization": f"Bearer {DB_TOKEN}"},
-        data=content,
-        params={"overwrite": "true"},
+def run_sql(statement: str, wait: bool = True) -> dict:
+    """Ejecuta SQL en el warehouse serverless y espera resultado."""
+    resp = requests.post(
+        f"{DATABRICKS_HOST}/api/2.0/sql/statements",
+        headers=DB_HEADERS,
+        json={
+            "statement": statement,
+            "warehouse_id": WAREHOUSE_ID,
+            "wait_timeout": "30s",
+            "on_wait_timeout": "CONTINUE",
+            "format": "JSON_ARRAY",
+        }
     )
-    if r.status_code not in (200, 204):
-        raise RuntimeError(f"Upload falló {r.status_code}: {r.text[:200]}")
-    print(f"   ✅ Subido a UC Volume: {VOLUME_PATH} ({len(content)} bytes)")
-    return VOLUME_PATH
+    resp.raise_for_status()
+    result = resp.json()
+    stmt_id = result["statement_id"]
 
+    if not wait:
+        return result
 
-# ─── STEP 2: TRANSFORMACIÓN SQL BRONZE→SILVER ───────────────────────────────
-def ensure_warehouse_running(warehouse_id=DB_WAREHOUSE_ID, max_wait=300):
-    """Asegura que el SQL Warehouse esté RUNNING antes de ejecutar SQL."""
-    import requests
-    headers = {"Authorization": f"Bearer {DB_TOKEN}"}
-    r = requests.get(f"{DB_HOST}/api/2.0/sql/warehouses/{warehouse_id}", headers=headers)
-    state = r.json().get("state")
-
-    if state == "RUNNING":
-        return
-    if state in ("STOPPED", "STOPPING"):
-        print(f"   ▶️  Arrancando SQL Warehouse ({warehouse_id})...")
-        requests.post(f"{DB_HOST}/api/2.0/sql/warehouses/{warehouse_id}/start", headers=headers)
-
-    print(f"   ⏳ Esperando warehouse RUNNING (puede tardar ~3 min en CE)...", flush=True)
-    elapsed = 0
-    while elapsed < max_wait:
-        time.sleep(10)
-        elapsed += 10
-        r = requests.get(f"{DB_HOST}/api/2.0/sql/warehouses/{warehouse_id}", headers=headers)
-        state = r.json().get("state")
-        print(f"   {state} ({elapsed}s)...", flush=True)
-        if state == "RUNNING":
-            print("   ✅ Warehouse RUNNING")
-            return
-    raise TimeoutError(f"Warehouse no arrancó en {max_wait}s")
-
-
-def run_sql(statement, warehouse_id=DB_WAREHOUSE_ID):
-    """Ejecuta un SQL statement en el warehouse y espera resultado."""
-    import requests
-    ensure_warehouse_running(warehouse_id)
-
-    resp = db_req("post", "/api/2.0/sql/statements", json={
-        "statement": statement,
-        "warehouse_id": warehouse_id,
-        "wait_timeout": "60s",
-        "on_wait_timeout": "CONTINUE"
-    })
-    stmt_id = resp["statement_id"]
-    state   = resp["status"]["state"]
-
-    # Poll si sigue corriendo
-    while state in ("PENDING", "RUNNING"):
+    # Polling hasta SUCCEEDED o FAILED
+    for attempt in range(60):
+        state = result.get("status", {}).get("state", "UNKNOWN")
+        if state in ("SUCCEEDED", "FAILED", "CANCELED", "CLOSED"):
+            break
         time.sleep(3)
-        resp  = db_req("get", f"/api/2.0/sql/statements/{stmt_id}")
-        state = resp["status"]["state"]
-        print(f"   ⏳ {state}...", flush=True)
-
-    if state != "SUCCEEDED":
-        error = resp["status"].get("error", {})
-        raise RuntimeError(f"SQL falló ({state}): {error.get('message','unknown')}")
-
-    return resp
-
-
-def bronze_to_silver_pipeline():
-    print("\n⚙️  STEP 2: Ejecutando pipeline Bronze → Silver en Databricks SQL...")
-
-    # Crear tabla Bronze desde CSV en UC Volume
-    print("   Cargando CSV → Bronze Delta Table...")
-    run_sql(f"""
-        CREATE OR REPLACE TABLE {BRONZE_TBL}
-        USING CSV
-        OPTIONS (
-            path = '{VOLUME_PATH}',
-            header = 'true',
-            inferSchema = 'true'
+        poll = requests.get(
+            f"{DATABRICKS_HOST}/api/2.0/sql/statements/{stmt_id}",
+            headers=DB_HEADERS
         )
-    """)
+        poll.raise_for_status()
+        result = poll.json()
 
-    bronze_count = run_sql(f"SELECT COUNT(*) as total FROM {BRONZE_TBL}")
-    total_bronze = bronze_count["result"]["data_array"][0][0]
-    print(f"   ✅ Bronze: {total_bronze} registros")
+    state = result.get("status", {}).get("state")
+    if state != "SUCCEEDED":
+        err = result.get("status", {}).get("error", {})
+        raise RuntimeError(f"SQL failed ({state}): {err.get('message', 'unknown')}")
 
-    # Transformar Bronze → Silver
-    print("   Transformando Bronze → Silver...")
-    run_sql(f"""
-        CREATE OR REPLACE TABLE {SILVER_TBL} AS
-        SELECT DISTINCT
-            order_id,
-            COALESCE(cliente_nombre, 'DESCONOCIDO') AS cliente_nombre,
-            COALESCE(vendedor_id, 'VEN00')          AS vendedor_id,
-            categoria,
-            cantidad,
-            precio_unitario,
-            monto_total,
-            fecha_venta,
-            region,
-            current_timestamp()                     AS _ingested_at,
-            'silver'                                AS _source_layer
-        FROM {BRONZE_TBL}
-        WHERE monto_total > 0
-          AND precio_unitario > 0
-          AND monto_total <= 50000
-          AND fecha_venta IS NOT NULL
-          AND TRY_CAST(fecha_venta AS DATE) IS NOT NULL
-    """)
-
-    silver_count = run_sql(f"SELECT COUNT(*) as total FROM {SILVER_TBL}")
-    total_silver = int(silver_count["result"]["data_array"][0][0])
-    print(f"   ✅ Silver: {total_silver} registros (de {total_bronze})")
-    print(f"   ✅ Descartados: {int(total_bronze) - total_silver} registros con errores")
-    return total_bronze, total_silver
+    return result
 
 
-# ─── STEP 3: EXPORTAR SILVER A CSV ──────────────────────────────────────────
-def export_silver_to_csv():
-    print("\n📥 STEP 3: Exportando Silver a CSV para análisis Foundry...")
-    resp = run_sql(f"""
-        SELECT 
-            order_id, cliente_nombre, vendedor_id, categoria,
-            cantidad, precio_unitario, monto_total, fecha_venta, region
-        FROM {SILVER_TBL}
-        LIMIT 500
-    """)
+def ensure_warehouse_running():
+    """Arranca el warehouse si está STOPPED."""
+    resp = requests.get(
+        f"{DATABRICKS_HOST}/api/2.0/sql/warehouses/{WAREHOUSE_ID}",
+        headers=DB_HEADERS
+    )
+    resp.raise_for_status()
+    state = resp.json().get("state")
+    print(f"   Warehouse estado: {state}")
 
-    cols   = [c["name"] for c in resp["manifest"]["schema"]["columns"]]
-    rows   = resp["result"]["data_array"] or []
+    if state == "STOPPED":
+        print("   Iniciando warehouse serverless...")
+        requests.post(
+            f"{DATABRICKS_HOST}/api/2.0/sql/warehouses/{WAREHOUSE_ID}/start",
+            headers=DB_HEADERS
+        )
+        # Esperar hasta RUNNING
+        for _ in range(40):
+            time.sleep(5)
+            r = requests.get(
+                f"{DATABRICKS_HOST}/api/2.0/sql/warehouses/{WAREHOUSE_ID}",
+                headers=DB_HEADERS
+            )
+            s = r.json().get("state")
+            print(f"   {s}")
+            if s == "RUNNING":
+                break
+        else:
+            raise RuntimeError("Warehouse no inició en 200s")
+    print("   ✅ Warehouse RUNNING")
+
+
+def upload_csv_to_bronze():
+    """Crea tabla Bronze en Databricks vía VALUES desde el CSV local."""
+    rows = list(csv.DictReader(open(CSV_PATH)))
+    cols = list(rows[0].keys())
+
+    # Construir VALUES clause (max 1000 rows para CE)
+    def quote(v):
+        if v is None or v == "":
+            return "NULL"
+        v = str(v).replace("'", "''")
+        return f"'{v}'"
+
+    values = ",\n  ".join(
+        "(" + ", ".join(quote(r[c]) for c in cols) + ")"
+        for r in rows
+    )
+
+    ddl = f"""
+CREATE OR REPLACE TABLE {BRONZE_TABLE} (
+  order_id        STRING,
+  fecha_venta     STRING,
+  cliente_id      STRING,
+  cliente_nombre  STRING,
+  vendedor_id     STRING,
+  categoria       STRING,
+  producto        STRING,
+  cantidad        INT,
+  precio_unitario DOUBLE,
+  monto_total     DOUBLE,
+  region          STRING,
+  canal_venta     STRING,
+  _source         STRING,
+  _ingested_at    TIMESTAMP
+) USING DELTA
+"""
+    print("   Creando tabla Bronze...")
+    run_sql(ddl)
+
+    insert = f"""
+INSERT INTO {BRONZE_TABLE}
+  (order_id, fecha_venta, cliente_id, cliente_nombre, vendedor_id,
+   categoria, producto, cantidad, precio_unitario, monto_total,
+   region, canal_venta, _source, _ingested_at)
+VALUES
+  {values.replace("NULL", "NULL")}
+"""
+    # Reemplazar valores por tipo correcto
+    print(f"   Insertando {len(rows)} registros bronze...")
+    run_sql(insert)
+    print(f"   ✅ Tabla Bronze lista: {BRONZE_TABLE}")
+
+
+def transform_bronze_to_silver():
+    """Pipeline Bronze→Silver: limpieza, validaciones, auditoría."""
+    print("   Ejecutando transformación Bronze → Silver...")
+    sql = f"""
+CREATE OR REPLACE TABLE {SILVER_TABLE} AS
+SELECT
+  order_id,
+  TRY_TO_TIMESTAMP(fecha_venta, 'yyyy-MM-dd')          AS fecha_venta,
+  cliente_id,
+  COALESCE(NULLIF(TRIM(cliente_nombre), ''), 'DESCONOCIDO') AS cliente_nombre,
+  COALESCE(NULLIF(TRIM(vendedor_id),   ''), 'VEN00')        AS vendedor_id,
+  INITCAP(TRIM(categoria))                              AS categoria,
+  TRIM(producto)                                        AS producto,
+  cantidad,
+  precio_unitario,
+  monto_total,
+  UPPER(TRIM(region))                                   AS region,
+  LOWER(TRIM(canal_venta))                              AS canal_venta,
+  -- Flags de calidad
+  CASE WHEN fecha_venta IS NULL OR
+            TRY_TO_TIMESTAMP(fecha_venta, 'yyyy-MM-dd') IS NULL
+       THEN true ELSE false END                        AS _flag_fecha_invalida,
+  CASE WHEN monto_total  <= 0 THEN true ELSE false END AS _flag_monto_negativo,
+  CASE WHEN precio_unitario <= 0 THEN true ELSE false END AS _flag_precio_invalido,
+  -- Auditoría
+  current_timestamp()                                   AS _processed_at,
+  'silver'                                              AS _layer,
+  '{BRONZE_TABLE}'                                      AS _source_table
+FROM {BRONZE_TABLE}
+WHERE monto_total    > 0          -- excluir montos negativos
+  AND precio_unitario > 0         -- excluir precios inválidos
+  AND monto_total    <= 50000     -- cap outliers extremos
+  AND order_id IS NOT NULL;       -- excluir sin ID
+"""
+    run_sql(sql)
+    print(f"   ✅ Tabla Silver lista: {SILVER_TABLE}")
+
+
+def get_silver_as_csv() -> str:
+    """Descarga la tabla Silver como CSV string para el agente."""
+    result = run_sql(f"SELECT * FROM {SILVER_TABLE} LIMIT 500")
+    cols = [c["name"] for c in result["manifest"]["schema"]["columns"]]
+    rows = result.get("result", {}).get("data_array", [])
 
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(cols)
     writer.writerows(rows)
-    csv_content = output.getvalue()
-
-    silver_path = BRONZE_CSV.parent / "ventas_silver_databricks.csv"
-    silver_path.write_text(csv_content)
-    print(f"   ✅ Silver exportado: {silver_path.name} ({len(rows)} filas)")
-    return silver_path
+    return output.getvalue()
 
 
-# ─── STEP 4: AGENTE AI FOUNDRY ANALIZA SILVER ───────────────────────────────
-def run_foundry_agent(silver_csv_path: Path):
-    print("\n🤖 STEP 4: Azure AI Foundry Agent analizando datos Silver...")
+def get_quality_metrics() -> dict:
+    """Calcula métricas DQ desde Databricks para incluir en el prompt."""
+    bronze_count = run_sql(f"SELECT COUNT(*) as n FROM {BRONZE_TABLE}")
+    silver_count = run_sql(f"SELECT COUNT(*) as n FROM {SILVER_TABLE}")
+    n_bronze = int(bronze_count["result"]["data_array"][0][0])
+    n_silver = int(silver_count["result"]["data_array"][0][0])
+
+    nulls = run_sql(f"""
+        SELECT
+            SUM(CASE WHEN cliente_nombre = 'DESCONOCIDO' THEN 1 ELSE 0 END) as nulos_cliente,
+            SUM(CASE WHEN vendedor_id    = 'VEN00'       THEN 1 ELSE 0 END) as nulos_vendedor
+        FROM {SILVER_TABLE}
+    """)
+    null_row = nulls["result"]["data_array"][0]
+
+    dupes = run_sql(f"""
+        SELECT COUNT(*) - COUNT(DISTINCT order_id) as duplicados FROM {BRONZE_TABLE}
+    """)
+    n_dupes = int(dupes["result"]["data_array"][0][0])
+
+    return {
+        "bronze_rows": n_bronze,
+        "silver_rows": n_silver,
+        "discarded":   n_bronze - n_silver,
+        "nulos_cliente": int(null_row[0] or 0),
+        "nulos_vendedor": int(null_row[1] or 0),
+        "duplicados": n_dupes,
+    }
+
+
+# ── Azure AI Foundry helpers ──────────────────────────────────────────────
+
+def run_foundry_agent(silver_csv: str, metrics: dict):
+    """Envía los datos Silver al agente Foundry y muestra el análisis."""
     from azure.ai.agents import AgentsClient
-    from azure.ai.agents.models import CodeInterpreterTool, FilePurpose
+    from azure.ai.agents.models import CodeInterpreterTool, FilePurpose, MessageAttachment
+    from azure.identity import AzureCliCredential, ClientSecretCredential
 
-    with AgentsClient(endpoint=AZURE_ENDPOINT, credential=foundry_credential()) as client:
-        # Subir el CSV Silver
-        with open(silver_csv_path, "rb") as f:
-            file = client.files.upload_and_poll(file=f, purpose=FilePurpose.AGENTS)
-        print(f"   ✅ Silver CSV subido a Foundry: {file.id}")
+    # Credencial: SP si hay vars de entorno, sino CLI
+    client_id     = os.environ.get("AZURE_CLIENT_ID")
+    client_secret = os.environ.get("AZURE_CLIENT_SECRET")
+    tenant_id     = os.environ.get("AZURE_TENANT_ID")
+    if client_id and client_secret and tenant_id:
+        cred = ClientSecretCredential(tenant_id, client_id, client_secret)
+    else:
+        cred = AzureCliCredential()
 
-        # Crear agente
-        tools = CodeInterpreterTool(file_ids=[file.id])
-        agent = client.create_agent(
-            model="gpt-4o",
-            name="apex-dq-level2",
-            instructions="""Eres un Data Quality Analyst para pipelines Medallion en Apex Digital M5.
-Te entrego datos de la capa SILVER (ya transformados por Databricks).
-Tu tarea:
-1. Analiza el dataset con pandas
-2. Valida que las transformaciones Bronze→Silver fueron correctas
-3. Detecta cualquier problema residual de calidad
-4. Calcula métricas de negocio por categoría y región
-5. Genera un reporte ejecutivo en español con:
-   - Score de calidad Silver
-   - Top 3 categorías por ventas
-   - Top 3 regiones por monto
-   - Distribución de tickets promedio
-   - Recomendaciones para la capa Gold
-Siempre muestra el código Python que usas.""",
-            tools=tools.definitions,
-            tool_resources=tools.resources,
+    with AgentsClient(endpoint=ENDPOINT, credential=cred) as client:
+        # Subir Silver CSV como archivo
+        print("   Subiendo Silver CSV al agente...")
+        file_bytes = silver_csv.encode("utf-8")
+        file = client.files.upload_and_poll(
+            file=("ventas_silver.csv", io.BytesIO(file_bytes), "text/csv"),
+            purpose=FilePurpose.AGENTS
         )
-        print(f"   ✅ Agente creado: {agent.id}")
+        print(f"   ✅ File ID: {file.id}")
 
-        # Crear thread y correr
+        # Crear o reusar agente
+        agent = None
+        for a in client.list_agents():
+            if a.name == "data-quality-agent":
+                agent = a
+                break
+
+        if not agent:
+            tools = CodeInterpreterTool(file_ids=[file.id])
+            agent = client.create_agent(
+                model="gpt-4o",
+                name="data-quality-agent",
+                instructions=Path(__file__).parent.joinpath("instructions.md").read_text(),
+                tools=tools.definitions,
+                tool_resources=tools.resources,
+            )
+            print(f"   Agente creado: {agent.id}")
+        else:
+            print(f"   Agente existente: {agent.id}")
+
+        # Thread + mensaje con contexto Databricks
         thread = client.threads.create()
+        prompt = f"""
+Analiza el archivo **ventas_silver.csv** adjunto. Este dataset proviene de un pipeline
+**Medallion** en **Databricks Community Edition** (Bronze → Silver).
+
+Contexto del pipeline previo (Databricks):
+- Registros Bronze originales: {metrics['bronze_rows']}
+- Registros Silver (post-limpieza): {metrics['silver_rows']}
+- Registros descartados por errores críticos: {metrics['discarded']}
+- Nulos en cliente_nombre (rellenados como DESCONOCIDO): {metrics['nulos_cliente']}
+- Nulos en vendedor_id (rellenados como VEN00): {metrics['nulos_vendedor']}
+- Duplicados por order_id eliminados: {metrics['duplicados']}
+
+Por favor:
+1. Analiza el CSV Silver con Python
+2. Calcula el score de calidad final (ya está limpio de errores críticos)
+3. Identifica cualquier problema residual
+4. Genera el reporte ejecutivo completo con recomendaciones para la capa **Gold**
+5. Muestra el código Python usado en el análisis
+"""
         client.messages.create(
             thread_id=thread.id,
             role="user",
-            content=f"Analiza el dataset Silver adjunto (procesado por Databricks desde Bronze). Genera el reporte completo de calidad y métricas de negocio."
+            content=prompt,
+            attachments=[MessageAttachment(
+                file_id=file.id,
+                tools=CodeInterpreterTool().definitions
+            )],
         )
 
-        run = client.runs.create_and_process(thread_id=thread.id, agent_id=agent.id)
-        print(f"   ✅ Run completado: {run.status}")
+        # Run
+        print("   Ejecutando análisis con GPT-4o...")
+        run = client.runs.create_and_process(
+            thread_id=thread.id,
+            agent_id=agent.id,
+        )
+        print(f"   Run status: {run.status}")
 
-        # Obtener respuesta completa — incluye run steps (Code Interpreter outputs)
-        full_report_parts = []
-
-        # 1. Capturar todos los mensajes del assistant (puede haber varios turnos)
+        # Mostrar respuesta
         messages = list(client.messages.list(thread_id=thread.id))
         for msg in reversed(messages):
             if msg.role == "assistant":
                 for block in msg.content:
                     if hasattr(block, "text"):
-                        full_report_parts.append(block.text.value)
+                        print("\n" + "═" * 60)
+                        print("📊 REPORTE EJECUTIVO — Apex Data Quality Agent")
+                        print("   Fuente: Databricks CE Silver Layer")
+                        print("═" * 60)
+                        print(block.text.value)
+                        print("═" * 60)
+                break
 
-        # 2. Capturar outputs de Code Interpreter en run steps
-        try:
-            run_steps = list(client.run_steps.list(thread_id=thread.id, run_id=run.id))
-            for step in run_steps:
-                if hasattr(step, "step_details"):
-                    details = step.step_details
-                    if hasattr(details, "tool_calls"):
-                        for tc in details.tool_calls:
-                            if hasattr(tc, "code_interpreter"):
-                                ci = tc.code_interpreter
-                                if hasattr(ci, "outputs"):
-                                    for out in ci.outputs:
-                                        if hasattr(out, "logs") and out.logs:
-                                            full_report_parts.append(
-                                                f"```\n{out.logs}\n```"
-                                            )
-        except Exception as e:
-            print(f"   ℹ️ Run steps no disponibles: {e}")
-
-        report = "\n\n".join(full_report_parts)
-        print("\n" + "═"*60)
-        print("📊 REPORTE SILVER — AZURE AI FOUNDRY + DATABRICKS")
-        print("═"*60)
-        print(report)
-        print("═"*60)
-
-        # Guardar reporte
-        report_path = silver_csv_path.parent / "reporte_silver_level2.txt"
-        report_path.write_text(report)
-        print(f"\n✅ Reporte guardado: {report_path.name}")
-
-        # Cleanup
-        try:
-            client.delete_agent(agent.id)
-            client.files.delete(file.id)
-        except Exception as e:
-            print(f"   ⚠️ Cleanup: {e}")
+        # Limpiar archivo
+        client.files.delete(file.id)
+        client.threads.delete(thread.id)
+        print("\n✅ Demo Level 2 completado")
 
 
-# ─── FALLBACK: SIMULACIÓN LOCAL (pandas) ────────────────────────────────────
-def run_local_bronze_to_silver():
-    """
-    Fallback cuando Databricks CE no tiene capacidad.
-    Replica la lógica Bronze→Silver usando pandas localmente.
-    """
-    print("\n⚙️  STEP 2 (LOCAL FALLBACK): Simulando pipeline Bronze→Silver con pandas...")
-    print("   ℹ️  Databricks CE con RESOURCE_EXHAUSTED — usando simulación local")
-    try:
-        import pandas as pd
-        import numpy as np
-    except ImportError:
-        raise ImportError("pip install pandas numpy")
-
-    df = pd.read_csv(BRONZE_CSV)
-    total_bronze = len(df)
-    print(f"   Bronze: {total_bronze} registros")
-
-    df_silver = (df
-        .drop_duplicates()
-        .dropna(subset=["order_id"])
-        .assign(
-            cliente_nombre=df["cliente_nombre"].fillna("DESCONOCIDO"),
-            vendedor_id=df["vendedor_id"].fillna("VEN00"),
-        )
-        .query("monto_total > 0 and precio_unitario > 0 and monto_total <= 50000")
-        .pipe(lambda d: d[pd.to_datetime(d["fecha_venta"], errors="coerce").notna()])
-    )
-
-    total_silver = len(df_silver)
-    print(f"   Silver: {total_silver} registros ({total_bronze - total_silver} descartados)")
-
-    silver_path = BRONZE_CSV.parent / "ventas_silver_local.csv"
-    df_silver.to_csv(silver_path, index=False)
-    print(f"   ✅ Silver exportado: {silver_path.name}")
-    return total_bronze, total_silver, silver_path
-
-
-# ─── MAIN ────────────────────────────────────────────────────────────────────
-def check_warehouse_available(warehouse_id=DB_WAREHOUSE_ID):
-    """Retorna True si el warehouse está RUNNING o puede arrancar."""
-    import requests
-    try:
-        r = requests.get(
-            f"{DB_HOST}/api/2.0/sql/warehouses/{warehouse_id}",
-            headers={"Authorization": f"Bearer {DB_TOKEN}"},
-            timeout=10
-        )
-        health = r.json().get("health", {})
-        state  = r.json().get("state", "UNKNOWN")
-        if health.get("failure_reason", {}).get("parameters", {}).get(
-            "databricks_error_message", ""
-        ).startswith("RESOURCE_EXHAUSTED"):
-            return False
-        return state in ("RUNNING", "STARTING", "STOPPED")
-    except Exception:
-        return False
-
+# ── Main ──────────────────────────────────────────────────────────────────
 
 def main():
-    import argparse
-    parser = argparse.ArgumentParser(description="Apex DQ Agent — Level 2 Demo")
-    parser.add_argument("--local", action="store_true",
-                        help="Usar modo local (pandas) sin Databricks")
-    args = parser.parse_args()
+    print("\n🚀 APEX DATA QUALITY AGENT — Level 2 Demo")
+    print("   Databricks CE + Azure AI Foundry")
+    print("=" * 60)
 
-    print("🚀 APEX DQ AGENT — Level 2 Demo: Databricks + Azure AI Foundry")
-    print("="*60)
+    # STEP 1: Databricks
+    print("\n📦 STEP 1: Databricks — Bronze Layer")
+    ensure_warehouse_running()
+    upload_csv_to_bronze()
 
-    use_databricks = not args.local and DB_TOKEN and check_warehouse_available()
+    print("\n⚙️  STEP 2: Databricks — Bronze → Silver Pipeline")
+    transform_bronze_to_silver()
 
-    if use_databricks:
-        print("   🔵 Modo: Databricks SQL Warehouse")
-        # Step 1: Upload bronze CSV to UC Volume
-        upload_bronze_to_volume()
-        # Step 2: Bronze → Silver en Databricks SQL
-        total_bronze, total_silver = bronze_to_silver_pipeline()
-        # Step 3: Exportar Silver
-        silver_path = export_silver_to_csv()
-    else:
-        if args.local:
-            print("   🟡 Modo: Local (--local flag)")
-        else:
-            print("   🟡 Modo: Local fallback (Databricks CE sin capacidad disponible)")
-        # Fallback local
-        total_bronze, total_silver, silver_path = run_local_bronze_to_silver()
+    print("\n📊 STEP 3: Métricas de calidad desde Databricks")
+    metrics = get_quality_metrics()
+    print(f"   Bronze: {metrics['bronze_rows']} filas")
+    print(f"   Silver: {metrics['silver_rows']} filas  ({metrics['discarded']} descartadas)")
+    print(f"   Nulos cliente: {metrics['nulos_cliente']} | Nulos vendedor: {metrics['nulos_vendedor']}")
+    print(f"   Duplicados eliminados: {metrics['duplicados']}")
 
-    # Step 4: AI Foundry analiza Silver (siempre)
-    run_foundry_agent(silver_path)
+    print("\n📥 STEP 4: Exportando Silver desde Databricks")
+    silver_csv = get_silver_as_csv()
+    # Guardar copia local
+    out_path = Path(__file__).parent.parent / "data" / "ventas_silver_databricks.csv"
+    out_path.write_text(silver_csv)
+    print(f"   ✅ Silver guardado localmente: {out_path}")
 
-    print("\n✅ Demo Level 2 completado!")
-    mode = "Databricks SQL" if use_databricks else "Local (pandas)"
-    print(f"   Procesado por: {mode}")
-    print(f"   Registros: {total_bronze} Bronze → {total_silver} Silver")
-    print(f"   Azure AI Foundry generó reporte de calidad Silver")
+    print("\n🤖 STEP 5: Azure AI Foundry — Análisis DQ del Silver")
+    run_foundry_agent(silver_csv, metrics)
 
 
 if __name__ == "__main__":

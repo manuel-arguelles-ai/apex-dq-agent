@@ -1,0 +1,1 @@
+Primero, voy a cargar y analizar el contenido del archivo para identificar las columnas, el esquema y las características iniciales de los datos. A continuación, comenzaré con las validaciones de calidad, las métricas de negocio y finalmente generaré el reporte ejecutivo solicitado. Vamos a proceder.
